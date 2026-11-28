@@ -1,7 +1,7 @@
 # GuicedEE Cerial
 
 [![Build](https://github.com/GuicedEE/Cerial/actions/workflows/build.yml/badge.svg)](https://github.com/GuicedEE/Cerial/actions/workflows/build.yml)
-[![Maven Central](https://img.shields.io/maven-central/v/com.guicedee/cerial)](https://central.sonatype.com/artifact/com.guicedee/cerial)
+[![Maven Central](https://img.shields.io/maven-central/v/guiced.net/cerial)](https://central.sonatype.com/artifact/guiced.net/cerial)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue)](https://www.apache.org/licenses/LICENSE-2.0)
 
 ![Java 25+](https://img.shields.io/badge/Java-25%2B-green)
@@ -17,7 +17,7 @@ Built on [jSerialComm](https://fazecast.github.io/jSerialComm/) · [Vert.x](http
 
 ```xml
 <dependency>
-  <groupId>com.guicedee</groupId>
+  <groupId>guiced.net</groupId>
   <artifactId>cerial</artifactId>
 </dependency>
 ```
@@ -26,7 +26,7 @@ Built on [jSerialComm](https://fazecast.github.io/jSerialComm/) · [Vert.x](http
 <summary>Gradle (Kotlin DSL)</summary>
 
 ```kotlin
-implementation("com.guicedee:cerial:2.4.1")
+implementation("guiced.net:cerial:2.6.0")
 ```
 </details>
 
@@ -42,7 +42,7 @@ implementation("com.guicedee:cerial:2.4.1")
 - **Per-port logging** — each connection gets its own Log4j2 rolling file logger under `cerial/`
 - **Health check** — `CerialHealthCheck` implements `@Liveness`, `@Readiness`, `@Startup` and reports status of all active connections via the [health](../health) module
 - **Connection registry** — `CerialConnectionRegistry` tracks all active connections for health and lifecycle management
-- **OpenTelemetry tracing** — optional `@Trace` spans on `connect()`, `disconnect()`, read, and write with `serial.port`, `serial.bytes_read`, and `serial.bytes_written` metrics (requires `guiced-telemetry`)
+- **OpenTelemetry tracing** — optional `@Trace` spans on `connect()`, `disconnect()`, read, and write with `serial.port`, `serial.bytes_read`, and `serial.bytes_written` metrics (requires `telemetry`)
 - **Cross-platform** — COM ports on Windows (`COM1`), USB serial on Linux (`/dev/ttyUSB0`)
 - **JSpecify nullability** — `@NonNull` annotations on all public fluent setters
 - **JSON serializable** — `CerialPortConnection` implements `IJsonRepresentation` with Jackson annotations
@@ -228,7 +228,7 @@ A connection is **DOWN** if its status is `Offline`, `Missing`, `GeneralExceptio
 
 ## 📡 OpenTelemetry Integration
 
-When `guiced-telemetry` is on the classpath, the module automatically:
+When `telemetry` is on the classpath, the module automatically:
 
 - Creates `serial.bytes_written` and `serial.bytes_read` counters via the OpenTelemetry `Meter`
 - Traces `connect()` and `disconnect()` calls with `@Trace` and `@SpanAttribute`
