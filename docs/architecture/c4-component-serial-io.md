@@ -17,7 +17,7 @@ C4Component
 
 ## Component responsibilities
 
-- **CerialPortConnection** (source: `src/main/java/com/guicedee/cerial/CerialPortConnection.java`): Core CRTP domain object that exposes fluent setters, connection lifecycle methods, data writers/readers, and implements `IGuicePreDestroy` for clean shutdown as part of the GuicedEE lifecycle.
+- **CerialPortConnection** (source: `src/main/java/com/guicedee/cerial/CerialPortConnection.java`): Core CRTP domain object that exposes fluent setters, connection lifecycle methods, data writers/readers, and implements `IGuicePreDestroy` for clean shutdown as part of the Guiced lifecycle.
 - **ComPortEvents** (`src/main/java/com/guicedee/cerial/implementations/ComPortEvents.java`): Central logging/reporting helper that surfaces status updates, event callbacks, and produces `ComPortStatus` summaries for consumers.
 - **CerialPortConnectionProvider** (`src/main/java/com/guicedee/cerial/implementations/CerialPortConnectionProvider.java`): Guice provider responsible for instantiating each port’s `CerialPortConnection` with default config, packaging the port number and connection name.
 - **CerialIdleMonitor** (`src/main/java/com/guicedee/cerial/CerialIdleMonitor.java`): Uses `IGuiceContext.get(Vertx.class)` to start/stop periodic timers that detect idle connections and update statuses.

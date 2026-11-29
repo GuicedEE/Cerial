@@ -5,8 +5,7 @@ import java.util.EnumSet;
 /**
  * Declares the intended usage of a serial port connection.
  */
-public enum ComPortType
-{
+public enum ComPortType {
     /** Physical scanner device. */
     Scanner,
     /** Generic serial device. */
@@ -25,9 +24,10 @@ public enum ComPortType
     DeviceSim;
 
     /** Device + server + simulation types (used for broad matching). */
-    public static final EnumSet<ComPortType> deviceServerSim = EnumSet.of(ComPortType.Server,ComPortType.Device,DeviceSim);
+    public static final EnumSet<ComPortType> deviceServerSim =
+            EnumSet.of(ComPortType.Server, ComPortType.Device, DeviceSim);
     /** Device + server types (no simulation). */
-    public static final EnumSet<ComPortType> deviceServer = EnumSet.of(ComPortType.Server,ComPortType.Device);
+    public static final EnumSet<ComPortType> deviceServer = EnumSet.of(ComPortType.Server, ComPortType.Device);
     /** Device simulation type only. */
     public static final EnumSet<ComPortType> deviceSim = EnumSet.of(DeviceSim);
 
@@ -36,8 +36,8 @@ public enum ComPortType
     /** Simulated scanners only. */
     public static final EnumSet<ComPortType> scannerSim = EnumSet.of(ScannerSim);
     /** Physical and simulated scanners. */
-    public static final EnumSet<ComPortType> scannersAndSim = EnumSet.of(Scanner,ScannerSim);
+    public static final EnumSet<ComPortType> scannersAndSim = EnumSet.of(Scanner, ScannerSim);
 
     /** All supported printer types. */
-    public static final EnumSet<ComPortType> printers = EnumSet.of(PrinterPPLA,PrinterPPLB,PrinterPPLZ);
+    public static final EnumSet<ComPortType> printers = EnumSet.of(PrinterPPLA, PrinterPPLB, PrinterPPLZ);
 }

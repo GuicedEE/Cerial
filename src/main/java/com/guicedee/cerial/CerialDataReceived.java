@@ -21,6 +21,4 @@ import java.util.function.BiConsumer;
  * @see CerialPortConnection#setComPortRead(BiConsumer)
  */
 @FunctionalInterface
-public interface CerialDataReceived extends BiConsumer<byte[], CerialPortConnection>
-{
-}
+public interface CerialDataReceived extends BiConsumer<byte[], CerialPortConnection> {}

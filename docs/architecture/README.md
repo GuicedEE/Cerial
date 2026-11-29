@@ -14,4 +14,4 @@ This index links the text-based architecture artifacts that document the GuicedC
 ## Domain models
 - [Serial-domain ERD](./erd-serial-domain.md)
 
-Each document includes references to the actual package `com.guicedee.cerial` and the GuicedEE stacks (GuicedInjection, Vert.x, jSerialComm) that appear in the codebase.  
+Each document includes references to the actual package `com.guicedee.cerial` and the Guiced stacks (GuicedInjection, Vert.x, jSerialComm) that appear in the codebase.  

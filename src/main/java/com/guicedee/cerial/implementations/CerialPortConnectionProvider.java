@@ -7,8 +7,7 @@ import com.guicedee.cerial.enumerations.BaudRate;
 /**
  * Guice provider that creates a {@link CerialPortConnection} for a specific COM port.
  */
-public class CerialPortConnectionProvider implements Provider<CerialPortConnection>
-{
+public class CerialPortConnectionProvider implements Provider<CerialPortConnection> {
     private final int comPortNumber;
 
     /**
@@ -16,8 +15,7 @@ public class CerialPortConnectionProvider implements Provider<CerialPortConnecti
      *
      * @param comPortNumber the COM port number to bind
      */
-    public CerialPortConnectionProvider(int comPortNumber)
-    {
+    public CerialPortConnectionProvider(int comPortNumber) {
         this.comPortNumber = comPortNumber;
     }
     /**
@@ -26,10 +24,8 @@ public class CerialPortConnectionProvider implements Provider<CerialPortConnecti
      * @return a new {@link CerialPortConnection} instance
      */
     @Override
-    public CerialPortConnection get()
-    {
+    public CerialPortConnection get() {
         CerialPortConnection cerialPortConnection = new CerialPortConnection(comPortNumber, BaudRate.$9600);
         return cerialPortConnection;
     }
-
 }

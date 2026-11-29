@@ -1,19 +1,17 @@
 package com.guicedee.cerial.test;
 
-import com.guicedee.cerial.CerialConnectionRegistry;
+import static org.junit.jupiter.api.Assertions.*;
+
 import com.guicedee.cerial.CerialHealthCheck;
 import com.guicedee.cerial.CerialPortConnection;
 import com.guicedee.cerial.enumerations.BaudRate;
 import com.guicedee.cerial.enumerations.ComPortStatus;
+import java.util.ArrayList;
+import java.util.List;
 import org.eclipse.microprofile.health.HealthCheckResponse;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
-import java.util.ArrayList;
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 public class CerialHealthIntegrationTest {
 
@@ -37,7 +35,7 @@ public class CerialHealthIntegrationTest {
     @Test
     public void testPorts10To20Health() {
         System.out.println("Testing COM ports 10 to 20...");
-        
+
         for (int i = 10; i <= 20; i++) {
             CerialPortConnection<?> connection = new CerialPortConnection<>(i, BaudRate.$9600);
             // Manually set status to Simulation so it's considered "UP"
@@ -49,14 +47,22 @@ public class CerialHealthIntegrationTest {
         HealthCheckResponse response = healthCheck.call();
         printResponse("Readiness/Liveness (Simulation)", response);
 
-        assertEquals(HealthCheckResponse.Status.UP, response.getStatus(), "Health check should be UP when all ports are in Simulation status");
-        
+        assertEquals(
+                HealthCheckResponse.Status.UP,
+                response.getStatus(),
+                "Health check should be UP when all ports are in Simulation status");
+
         // Verify all ports are in the data
         for (int i = 10; i <= 20; i++) {
-            assertTrue(response.getData().isPresent() && response.getData().get().containsKey("COM" + i), "Response should contain data for COM" + i);
-            assertEquals("Simulation", response.getData().get().get("COM" + i), "COM" + i + " should have Simulation status");
+            assertTrue(
+                    response.getData().isPresent() && response.getData().get().containsKey("COM" + i),
+                    "Response should contain data for COM" + i);
+            assertEquals(
+                    "Simulation",
+                    response.getData().get().get("COM" + i),
+                    "COM" + i + " should have Simulation status");
         }
-        
+
         System.out.println("All ports 10-20 are UP and reported correctly.");
     }
 
@@ -78,9 +84,12 @@ public class CerialHealthIntegrationTest {
         HealthCheckResponse response = healthCheck.call();
         printResponse("Readiness/Liveness (Failure)", response);
 
-        assertEquals(HealthCheckResponse.Status.DOWN, response.getStatus(), "Health check should be DOWN when one port has Failed status");
+        assertEquals(
+                HealthCheckResponse.Status.DOWN,
+                response.getStatus(),
+                "Health check should be DOWN when one port has Failed status");
         assertEquals("Failed", response.getData().get().get("COM15"), "COM15 should have Failed status");
-        
+
         System.out.println("Health check correctly reported DOWN due to COM15 failure.");
     }
 

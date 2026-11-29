@@ -8,13 +8,13 @@ import java.util.concurrent.ConcurrentHashMap;
  * Registry to keep track of active CerialPortConnection instances for health reporting.
  */
 public class CerialConnectionRegistry {
-    private static final Set<CerialPortConnection<?>> activeConnections = Collections.newSetFromMap(new ConcurrentHashMap<>());
+    private static final Set<CerialPortConnection<?>> activeConnections =
+            Collections.newSetFromMap(new ConcurrentHashMap<>());
 
     /**
      * Creates a new connection registry instance.
      */
-    public CerialConnectionRegistry() {
-    }
+    public CerialConnectionRegistry() {}
 
     /**
      * Registers a connection.

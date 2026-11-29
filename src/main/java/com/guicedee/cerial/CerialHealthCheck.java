@@ -1,10 +1,9 @@
 package com.guicedee.cerial;
 
-import com.guicedee.cerial.enumerations.ComPortStatus;
-import org.eclipse.microprofile.health.*;
-
 import com.google.inject.Singleton;
+import com.guicedee.cerial.enumerations.ComPortStatus;
 import java.util.Set;
+import org.eclipse.microprofile.health.*;
 
 /**
  * Health check for Cerial connections.
@@ -19,8 +18,7 @@ public class CerialHealthCheck implements HealthCheck {
     /**
      * Creates a new Cerial health check.
      */
-    public CerialHealthCheck() {
-    }
+    public CerialHealthCheck() {}
 
     /**
      * {@inheritDoc}
@@ -41,11 +39,11 @@ public class CerialHealthCheck implements HealthCheck {
             builder.withData(portName, status.name());
 
             // Define which statuses are considered "UP" for health check
-            if (status == ComPortStatus.Offline || 
-                status == ComPortStatus.Missing || 
-                status == ComPortStatus.GeneralException || 
-                status == ComPortStatus.Failed ||
-                status == ComPortStatus.InUse) {
+            if (status == ComPortStatus.Offline
+                    || status == ComPortStatus.Missing
+                    || status == ComPortStatus.GeneralException
+                    || status == ComPortStatus.Failed
+                    || status == ComPortStatus.InUse) {
                 allUp = false;
             }
         }

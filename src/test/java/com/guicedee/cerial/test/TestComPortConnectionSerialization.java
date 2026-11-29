@@ -1,18 +1,16 @@
 package com.guicedee.cerial.test;
 
-import tools.jackson.core.JacksonException;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import com.guicedee.cerial.CerialPortConnection;
 import com.guicedee.cerial.enumerations.*;
 import com.guicedee.modules.services.jsonrepresentation.IJsonRepresentation;
 import org.junit.jupiter.api.Test;
+import tools.jackson.core.JacksonException;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-
-public class TestComPortConnectionSerialization
-{
+public class TestComPortConnectionSerialization {
     @Test
-    public void testSerialization() throws JacksonException
-    {
+    public void testSerialization() throws JacksonException {
         CerialPortConnection<?> cpc = new CerialPortConnection<>(6, BaudRate.$9600);
         cpc.setDataBits(DataBits.$8);
         cpc.setParity(Parity.None);
@@ -22,17 +20,14 @@ public class TestComPortConnectionSerialization
         cpc.setComPortType(ComPortType.Device);
 
         cpc.connect();
-        //cpc.configureForRTS();
-       // cpc.configureNotifications();
+        // cpc.configureForRTS();
+        // cpc.configureNotifications();
 
         String json = cpc.toJson();
         System.out.println(json);
-        CerialPortConnection cpcMatch = IJsonRepresentation.getObjectMapper()
-                                                                       .readValue(json, CerialPortConnection.class);
+        CerialPortConnection cpcMatch =
+                IJsonRepresentation.getObjectMapper().readValue(json, CerialPortConnection.class);
         String json1 = cpcMatch.toJson();
         assertEquals(json, json1);
-
-
-
     }
 }

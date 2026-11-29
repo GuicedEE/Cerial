@@ -5,8 +5,7 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 /**
  * Supported baud rates for serial port configuration.
  */
-public enum BaudRate
-{
+public enum BaudRate {
     /** 300 bps. */
     $300,
     /** 600 bps. */
@@ -33,13 +32,26 @@ public enum BaudRate
     $256000;
 
     /**
+     * Parses a baud rate from a string, with or without the leading '$'.
+     *
+     * @param s the string value (e.g., "9600" or "$9600")
+     * @return the matching {@link BaudRate}, or null if input is null
+     */
+    @JsonCreator
+    public static BaudRate from(String s) {
+        if (s == null) {
+            return null;
+        }
+        return BaudRate.valueOf((s.startsWith("$") ? "" : "$") + s.toUpperCase());
+    }
+
+    /**
      * Returns the numeric baud rate as a string without the enum prefix.
      *
      * @return baud rate as a string (e.g., "9600")
      */
     @Override
-    public String toString()
-    {
+    public String toString() {
         return name().replace("$", "");
     }
 
@@ -48,25 +60,7 @@ public enum BaudRate
      *
      * @return baud rate as an integer
      */
-    public int toInt()
-    {
+    public int toInt() {
         return Integer.parseInt(toString());
     }
-
-    /**
-     * Parses a baud rate from a string, with or without the leading '$'.
-     *
-     * @param s the string value (e.g., "9600" or "$9600")
-     * @return the matching {@link BaudRate}, or null if input is null
-     */
-    @JsonCreator
-    public static BaudRate from(String s)
-    {
-        if (s == null)
-        {
-            return null;
-        }
-        return BaudRate.valueOf((s.startsWith("$") ? "" : "$") + s.toUpperCase());
-    }
-
 }

@@ -3,7 +3,7 @@
 ```mermaid
 sequenceDiagram
     title COM Port connect + write
-    participant App as GuicedEE App
+    participant App as Guiced App
     participant Guice as GuicedInjection
     participant Provider as CerialPortConnectionProvider
     participant Connection as CerialPortConnection

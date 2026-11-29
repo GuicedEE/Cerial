@@ -3,9 +3,8 @@ package com.guicedee.cerial.implementations;
 import com.guicedee.cerial.CerialConnectionRegistry;
 import com.guicedee.cerial.CerialPortConnection;
 import com.guicedee.client.services.lifecycle.IGuicePreDestroy;
-import lombok.extern.log4j.Log4j2;
-
 import java.util.Set;
+import lombok.extern.log4j.Log4j2;
 
 /**
  * Closes all active {@link CerialPortConnection} instances on application shutdown.
@@ -15,23 +14,17 @@ import java.util.Set;
  * pre-destroy set to grow without bound.
  */
 @Log4j2
-public class CerialPreDestroy implements IGuicePreDestroy<CerialPreDestroy>
-{
+public class CerialPreDestroy implements IGuicePreDestroy<CerialPreDestroy> {
     @Override
-    public void onDestroy()
-    {
+    public void onDestroy() {
         // Snapshot to avoid concurrent modification while onDestroy() unregisters each connection.
         Set<CerialPortConnection<?>> connections = Set.copyOf(CerialConnectionRegistry.getActiveConnections());
         log.info("🛑 Shutting down {} serial port connection(s)...", connections.size());
 
-        for (CerialPortConnection<?> connection : connections)
-        {
-            try
-            {
+        for (CerialPortConnection<?> connection : connections) {
+            try {
                 connection.onDestroy();
-            }
-            catch (Throwable t)
-            {
+            } catch (Throwable t) {
                 log.error("❌ Failed to close serial port connection: {}", t.getMessage(), t);
             }
         }
@@ -40,9 +33,7 @@ public class CerialPreDestroy implements IGuicePreDestroy<CerialPreDestroy>
     }
 
     @Override
-    public Integer sortOrder()
-    {
+    public Integer sortOrder() {
         return Integer.MAX_VALUE - 100;
     }
 }
-

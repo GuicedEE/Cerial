@@ -5,14 +5,13 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 /**
  * Supported stop bit configurations for serial port setup.
  */
-public enum StopBits
-{
-     /** One stop bit. */
-     $1(1),
-     /** Two stop bits. */
-     $2(2),
-     /** One and a half stop bits. */
-     $1_5(3);
+public enum StopBits {
+    /** One stop bit. */
+    $1(1),
+    /** Two stop bits. */
+    $2(2),
+    /** One and a half stop bits. */
+    $1_5(3);
 
     /** Numeric stop bit identifier used by underlying libraries. */
     private final int stopBitsValue;
@@ -22,19 +21,8 @@ public enum StopBits
      *
      * @param stopBitsValue the stop bits identifier
      */
-    StopBits(int stopBitsValue)
-    {
+    StopBits(int stopBitsValue) {
         this.stopBitsValue = stopBitsValue;
-    }
-
-    /**
-     * Returns the numeric stop bits identifier.
-     *
-     * @return stop bits identifier as an integer
-     */
-    public int toInt()
-    {
-        return stopBitsValue;
     }
 
     /**
@@ -44,12 +32,19 @@ public enum StopBits
      * @return the matching {@link StopBits}, or null if input is null
      */
     @JsonCreator
-    public static StopBits from(String name)
-    {
-        if (name == null)
-        {
+    public static StopBits from(String name) {
+        if (name == null) {
             return null;
         }
         return valueOf((name.startsWith("$") ? "" : "$") + name.toUpperCase());
+    }
+
+    /**
+     * Returns the numeric stop bits identifier.
+     *
+     * @return stop bits identifier as an integer
+     */
+    public int toInt() {
+        return stopBitsValue;
     }
 }

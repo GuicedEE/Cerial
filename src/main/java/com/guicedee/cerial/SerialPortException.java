@@ -3,13 +3,11 @@ package com.guicedee.cerial;
 /**
  * Exception thrown when a serial port operation fails.
  */
-public class SerialPortException
-		extends RuntimeException{
+public class SerialPortException extends RuntimeException {
     /**
      * Creates a new serial port exception.
      */
-    public SerialPortException() {
-    }
+    public SerialPortException() {}
 
     /**
      * Creates a new serial port exception with a message.

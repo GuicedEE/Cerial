@@ -6,8 +6,7 @@ import org.apache.commons.lang3.math.NumberUtils;
 /**
  * Supported parity modes for serial port configuration.
  */
-public enum Parity
-{
+public enum Parity {
     /** No parity. */
     None(0),
     /** Odd parity. */
@@ -27,19 +26,8 @@ public enum Parity
      *
      * @param parity the parity identifier
      */
-    Parity(int parity)
-    {
+    Parity(int parity) {
         this.parity = parity;
-    }
-
-    /**
-     * Returns the numeric parity identifier.
-     *
-     * @return parity identifier as an integer
-     */
-    public int toInt()
-    {
-        return parity;
     }
 
     /**
@@ -49,29 +37,29 @@ public enum Parity
      * @return the matching {@link Parity}, or null if no match
      */
     @JsonCreator
-    public static Parity from(String value)
-    {
-        if (NumberUtils.isCreatable(value))
-        {
-            for (Parity parity : Parity.values())
-            {
-                if (parity.parity == Integer.parseInt(value))
-                {
+    public static Parity from(String value) {
+        if (NumberUtils.isCreatable(value)) {
+            for (Parity parity : Parity.values()) {
+                if (parity.parity == Integer.parseInt(value)) {
                     return parity;
                 }
             }
-        }
-        else {
-            for (Parity parity : Parity.values())
-            {
-                if (parity.name()
-                          .equalsIgnoreCase(value))
-                {
+        } else {
+            for (Parity parity : Parity.values()) {
+                if (parity.name().equalsIgnoreCase(value)) {
                     return parity;
                 }
             }
-
         }
         return null;
+    }
+
+    /**
+     * Returns the numeric parity identifier.
+     *
+     * @return parity identifier as an integer
+     */
+    public int toInt() {
+        return parity;
     }
 }

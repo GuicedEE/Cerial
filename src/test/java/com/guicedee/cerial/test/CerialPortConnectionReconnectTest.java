@@ -1,5 +1,9 @@
 package com.guicedee.cerial.test;
 
+import static com.fazecast.jSerialComm.SerialPort.LISTENING_EVENT_PORT_DISCONNECTED;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
 import com.fazecast.jSerialComm.SerialPort;
 import com.fazecast.jSerialComm.SerialPortEvent;
 import com.guicedee.cerial.CerialPortConnection;
@@ -8,21 +12,14 @@ import com.guicedee.cerial.enumerations.BaudRate;
 import com.guicedee.cerial.enumerations.ComPortStatus;
 import com.guicedee.cerial.implementations.DataSerialPortBytesListener;
 import com.guicedee.cerial.implementations.DataSerialPortMessageListener;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.util.concurrent.TimeUnit;
-
-import static com.fazecast.jSerialComm.SerialPort.LISTENING_EVENT_PORT_DISCONNECTED;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class CerialPortConnectionReconnectTest {
@@ -40,7 +37,8 @@ class CerialPortConnectionReconnectTest {
     @Timeout(value = 5, unit = TimeUnit.SECONDS)
     void testOnErrorDisconnectsAndSchedulesReconnect() throws Exception {
         // Given a connection with a mocked underlying port
-        com.guicedee.cerial.test.support.TestableCerialPortConnection connection = new com.guicedee.cerial.test.support.TestableCerialPortConnection(99, BaudRate.$9600, 1);
+        com.guicedee.cerial.test.support.TestableCerialPortConnection connection =
+                new com.guicedee.cerial.test.support.TestableCerialPortConnection(99, BaudRate.$9600, 1);
         when(mockPort.isOpen()).thenReturn(false);
         when(mockPort.openPort()).thenReturn(true);
 
@@ -102,8 +100,9 @@ class CerialPortConnectionReconnectTest {
         // Given
         CerialPortConnection<?> connection = mock(CerialPortConnection.class);
         SerialPort sp = mock(SerialPort.class);
-        DataSerialPortMessageListener msgListener = new DataSerialPortMessageListener(new char[]{'\n'}, sp, connection);
-        DataSerialPortBytesListener bytesListener = new DataSerialPortBytesListener(new char[]{'\n'}, sp, connection);
+        DataSerialPortMessageListener msgListener =
+                new DataSerialPortMessageListener(new char[] {'\n'}, sp, connection);
+        DataSerialPortBytesListener bytesListener = new DataSerialPortBytesListener(new char[] {'\n'}, sp, connection);
 
         SerialPortEvent event = mock(SerialPortEvent.class);
         when(event.getEventType()).thenReturn(LISTENING_EVENT_PORT_DISCONNECTED);

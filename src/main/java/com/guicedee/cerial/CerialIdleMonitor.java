@@ -1,18 +1,17 @@
 package com.guicedee.cerial;
 
+import static com.guicedee.cerial.enumerations.ComPortStatus.Silent;
+import static com.guicedee.cerial.enumerations.ComPortStatus.exceptionOperations;
+
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.guicedee.cerial.enumerations.ComPortStatus;
 import com.guicedee.client.IGuiceContext;
 import io.vertx.core.Vertx;
+import java.time.LocalDateTime;
+import java.util.concurrent.TimeUnit;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.java.Log;
-
-import java.time.LocalDateTime;
-import java.util.concurrent.TimeUnit;
-
-import static com.guicedee.cerial.enumerations.ComPortStatus.Silent;
-import static com.guicedee.cerial.enumerations.ComPortStatus.exceptionOperations;
 
 /**
  * Monitors a serial port connection for idle time and updates its status accordingly.
@@ -27,8 +26,7 @@ import static com.guicedee.cerial.enumerations.ComPortStatus.exceptionOperations
 @Getter
 @Setter
 @Log
-public class CerialIdleMonitor
-{
+public class CerialIdleMonitor {
     /** The serial port connection being monitored. */
     @JsonIgnore
     private final CerialPortConnection<?> connection;
@@ -60,13 +58,12 @@ public class CerialIdleMonitor
      *
      * @param connection the serial port connection to monitor
      */
-    public CerialIdleMonitor(CerialPortConnection<?> connection)
-    {
+    public CerialIdleMonitor(CerialPortConnection<?> connection) {
         this.connection = connection;
         previousStatus = connection.getComPortStatus();
         initialDelay = 2;
         period = 10;
-        //10 minutes
+        // 10 minutes
         seconds = 120;
     }
 
@@ -78,8 +75,7 @@ public class CerialIdleMonitor
      * @param period       the period in seconds between checks for idle time
      * @param seconds      the number of seconds after which a connection is considered idle
      */
-    public CerialIdleMonitor(CerialPortConnection<?> connection, int initialDelay, int period, int seconds)
-    {
+    public CerialIdleMonitor(CerialPortConnection<?> connection, int initialDelay, int period, int seconds) {
         this(connection);
         this.initialDelay = initialDelay;
         this.period = period;
@@ -93,19 +89,17 @@ public class CerialIdleMonitor
      * has been idle for longer than the specified time. If it has, the connection's
      * status is updated to {@link ComPortStatus#Silent}.
      */
-    public void begin()
-    {
+    public void begin() {
         var vertx = IGuiceContext.get(Vertx.class);
         timerId = vertx.setPeriodic(TimeUnit.SECONDS.toMillis(period), (handler) -> {
-            if (!exceptionOperations.contains(connection.getComPortStatus()) &&
-                    (connection.getComPortStatus() != Silent &&
-                            ComPortStatus.onlineServerStatus.contains(connection.getComPortStatus())) &&
-                    (connection.getLastMessageTime() == null || connection.getLastMessageTime()
-                            .isBefore(LocalDateTime.now()
-                                    .minusSeconds(seconds))
+            if (!exceptionOperations.contains(connection.getComPortStatus())
+                    && (connection.getComPortStatus() != Silent
+                            && ComPortStatus.onlineServerStatus.contains(connection.getComPortStatus()))
+                    && (connection.getLastMessageTime() == null
+                            || connection
+                                    .getLastMessageTime()
+                                    .isBefore(LocalDateTime.now().minusSeconds(seconds)))) {
 
-                    ))
-            {
                 connection.setComPortStatus(ComPortStatus.Silent);
             }
         });
@@ -119,8 +113,7 @@ public class CerialIdleMonitor
      *
      * @return the name of this idle monitor
      */
-    private String getIdleMonitorName()
-    {
+    private String getIdleMonitorName() {
         return "Idle Monitor " + getConnection().getComPortName();
     }
 
@@ -129,27 +122,19 @@ public class CerialIdleMonitor
      * <p>
      * This method cancels the Vert.x timer used for monitoring.
      */
-    public void end()
-    {
-        if (timerId == 0L)
-        {
+    public void end() {
+        if (timerId == 0L) {
             // Monitor was never started (or already stopped) - nothing to cancel.
             return;
         }
-        try
-        {
+        try {
             var vertx = IGuiceContext.get(Vertx.class);
             vertx.cancelTimer(timerId);
-        }
-        catch (Throwable t)
-        {
+        } catch (Throwable t) {
             // Never let idle-monitor teardown block shutdown.
             log.fine(() -> "Failed to cancel idle monitor timer: " + t.getMessage());
-        }
-        finally
-        {
+        } finally {
             timerId = 0L;
         }
     }
-
 }

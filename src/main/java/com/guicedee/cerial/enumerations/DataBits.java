@@ -5,8 +5,7 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 /**
  * Supported data bit lengths for serial port configuration.
  */
-public enum DataBits
-{
+public enum DataBits {
     /** 5 data bits. */
     $5(5),
     /** 6 data bits. */
@@ -24,30 +23,8 @@ public enum DataBits
      *
      * @param bits the data bit count
      */
-    DataBits(int bits)
-    {
+    DataBits(int bits) {
         this.bits = bits;
-    }
-
-    /**
-     * Returns the numeric data bit count.
-     *
-     * @return the data bit count as an integer
-     */
-    public int toInt()
-    {
-        return bits;
-    }
-
-    /**
-     * Returns the numeric data bit count as a string without the enum prefix.
-     *
-     * @return data bit count as a string (e.g., "8")
-     */
-    @Override
-    public String toString()
-    {
-        return name().replace("$", "");
     }
 
     /**
@@ -57,13 +34,29 @@ public enum DataBits
      * @return the matching {@link DataBits}, or null if input is null
      */
     @JsonCreator
-    public static DataBits fromString(String s)
-    {
-        if(s == null)
-        {
+    public static DataBits fromString(String s) {
+        if (s == null) {
             return null;
         }
         return DataBits.valueOf((s.startsWith("$") ? "" : "$") + s.toUpperCase());
     }
 
+    /**
+     * Returns the numeric data bit count.
+     *
+     * @return the data bit count as an integer
+     */
+    public int toInt() {
+        return bits;
+    }
+
+    /**
+     * Returns the numeric data bit count as a string without the enum prefix.
+     *
+     * @return data bit count as a string (e.g., "8")
+     */
+    @Override
+    public String toString() {
+        return name().replace("$", "");
+    }
 }

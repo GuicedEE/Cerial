@@ -1,4 +1,4 @@
-# GuicedEE Cerial
+# Guiced Cerial
 
 [![Build](https://github.com/GuicedEE/Cerial/actions/workflows/build.yml/badge.svg)](https://github.com/GuicedEE/Cerial/actions/workflows/build.yml)
 [![Maven Central](https://img.shields.io/maven-central/v/guiced.net/cerial)](https://central.sonatype.com/artifact/guiced.net/cerial)
@@ -8,7 +8,7 @@
 ![Guice 7](https://img.shields.io/badge/Guice-7%2B-green)
 ![Vert.X 5](https://img.shields.io/badge/Vert.x-5%2B-green)
 
-Lifecycle-aware **serial port connectivity** for [GuicedEE](https://github.com/GuicedEE) applications using **jSerialComm** and **Vert.x 5**.
+Lifecycle-aware **serial port connectivity** for [Guiced](https://github.com/GuicedEE) applications using **jSerialComm** and **Vert.x 5**.
 Inject `@Named` `CerialPortConnection` singletons by port number, configure with CRTP-fluent setters, and let the framework handle connection lifecycle, idle monitoring, automatic reconnect with exponential backoff, MicroProfile Health reporting, and optional OpenTelemetry tracing.
 
 Built on [jSerialComm](https://fazecast.github.io/jSerialComm/) · [Vert.x](https://vertx.io/) · [Google Guice](https://github.com/google/guice) · [MicroProfile Health](https://github.com/eclipse/microprofile-health) · JPMS module `com.guicedee.cerial` · Java 25+
@@ -263,8 +263,8 @@ Messages use emoji prefixes for quick scanning:
 
 ```
 com.guicedee.cerial
- ├── com.guicedee.guicedinjection   (GuicedEE runtime — scanning, Guice, lifecycle)
- ├── com.guicedee.client            (GuicedEE SPI contracts — IGuicePreDestroy, IGuiceModule)
+ ├── com.guicedee.guicedinjection   (Guiced runtime — scanning, Guice, lifecycle)
+ ├── com.guicedee.client            (Guiced SPI contracts — IGuicePreDestroy, IGuiceModule)
  ├── com.guicedee.jsonrepresentation (JSON serialization — IJsonRepresentation)
  ├── com.fazecast.jSerialComm       (jSerialComm — serial port I/O)
  ├── io.vertx.core                  (Vert.x — timers for idle monitor and reconnect)

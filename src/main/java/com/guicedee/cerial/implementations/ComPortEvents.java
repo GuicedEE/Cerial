@@ -5,8 +5,7 @@ import com.fazecast.jSerialComm.SerialPortDataListener;
 /**
  * Common contract for serial port listeners that expose a read callback.
  */
-public interface ComPortEvents
-{
+public interface ComPortEvents {
     /**
      * Returns the callback invoked when a message or byte sequence is received.
      *
@@ -20,5 +19,6 @@ public interface ComPortEvents
      * @param comPortRead the callback to invoke with data and port
      * @return the listener instance for fluent use
      */
-    SerialPortDataListener setComPortRead(java.util.function.BiConsumer<byte[], com.fazecast.jSerialComm.SerialPort> comPortRead);
+    SerialPortDataListener setComPortRead(
+            java.util.function.BiConsumer<byte[], com.fazecast.jSerialComm.SerialPort> comPortRead);
 }

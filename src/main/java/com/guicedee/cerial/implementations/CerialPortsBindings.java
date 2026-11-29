@@ -14,27 +14,22 @@ import lombok.extern.java.Log;
  * it as a singleton for that named port.
  */
 @Log
-public class CerialPortsBindings extends AbstractModule implements IGuiceModule<CerialPortsBindings>
-{
+public class CerialPortsBindings extends AbstractModule implements IGuiceModule<CerialPortsBindings> {
     /**
      * Creates a new serial port bindings module.
      */
-    public CerialPortsBindings() {
-    }
+    public CerialPortsBindings() {}
 
     /**
      * Registers bindings for a wide range of serial port numbers.
      */
     @Override
-    protected void configure()
-    {
-        for (int i = 0; i < 1000; i++)
-        {
-            bind(Key.get(CerialPortConnection.class, Names.named(i + ""))).toProvider(new CerialPortConnectionProvider(i))
-                                                                          .in(Singleton.class);
+    protected void configure() {
+        for (int i = 0; i < 1000; i++) {
+            bind(Key.get(CerialPortConnection.class, Names.named(i + "")))
+                    .toProvider(new CerialPortConnectionProvider(i))
+                    .in(Singleton.class);
         }
         log.fine("Bound the collection of possible serial port numbers to a dynamic singleton provider");
     }
-
-
 }
