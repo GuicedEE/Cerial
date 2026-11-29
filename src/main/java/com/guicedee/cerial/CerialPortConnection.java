@@ -93,6 +93,7 @@ public class CerialPortConnection<J extends CerialPortConnection<J>>
      * Format for port numbers, ensuring they are displayed with 3 digits.
      */
     public static NumberFormat portNumberFormat = NumberFormat.getNumberInstance();
+
     private static Object bytesWrittenCounter;
     private static Object bytesReadCounter;
 
