@@ -817,15 +817,9 @@ public class CerialPortConnection<J extends CerialPortConnection<J>> implements 
   @JsonProperty
   public String getComPortName()
   {
-    String name;
-    if (OSValidator.isWindows())
-    {
-      name = "COM" + getComPort();
-    }
-    else
-    {
-      name = "/dev/ttyUSB" + getComPort() + " " + getBaudRate().toInt();
-    }
+    String defaultName = OSValidator.isWindows() ? "COM" + getComPort() : "/dev/ttyUSB" + getComPort();
+    String name = com.guicedee.client.Environment.getSystemPropertyOrEnvironment(
+        "CERIAL_PORT_" + getComPort() + "_DEVICE", defaultName);
     if (getLog() != null && getLog().isDebugEnabled())
     {
       getLog().trace("📝 Computed port name: '{}'", name);

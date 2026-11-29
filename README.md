@@ -26,7 +26,7 @@ Built on [jSerialComm](https://fazecast.github.io/jSerialComm/) · [Vert.x](http
 <summary>Gradle (Kotlin DSL)</summary>
 
 ```kotlin
-implementation("guiced.net:cerial:2.6.0")
+implementation("guiced.net:cerial:2.7.0-SNAPSHOT")
 ```
 </details>
 
