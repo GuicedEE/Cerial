@@ -14,6 +14,7 @@ import com.google.common.base.Strings;
 import com.guicedee.cerial.enumerations.*;
 import com.guicedee.cerial.implementations.ComPortEvents;
 import com.guicedee.cerial.implementations.DataSerialPortMessageListener;
+import com.guicedee.client.Environment;
 import com.guicedee.client.IGuiceContext;
 import com.guicedee.client.services.lifecycle.IGuicePreDestroy;
 import com.guicedee.client.utils.LogUtils;
@@ -191,6 +192,10 @@ public class CerialPortConnection<J extends CerialPortConnection<J>>
     /** The data listener attached to the serial port. */
     @JsonIgnore
     private SerialPortDataListener serialPortMessageListener;
+    @Getter(lombok.AccessLevel.NONE)
+    @Setter(lombok.AccessLevel.NONE)
+    @JsonIgnore
+    private volatile boolean rawLoggingEnabled;
     /** Timer ID for reconnect attempts, or {@code -1} if none. */
     @JsonIgnore
     private volatile long reconnectTimerId = -1L;
@@ -562,7 +567,16 @@ public class CerialPortConnection<J extends CerialPortConnection<J>>
         setComPortStatus(Silent);
         getLog().debug("📋 Post-connect setup for '{}'", getComPortName());
         connectionPort.removeDataListener();
-        connectionPort.addDataListener(serialPortMessageListener);
+        rawLoggingEnabled = "true".equalsIgnoreCase(
+                Environment.getSystemPropertyOrEnvironment("CERIAL_RAW_LOGGING_ENABLED", "false").trim());
+        if (serialPortMessageListener != null) {
+            var listener = rawLoggingEnabled
+                    ? new RawSerialPortListener(serialPortMessageListener, getComPort())
+                    : serialPortMessageListener;
+            if (!connectionPort.addDataListener(listener)) {
+                getLog().warn("Serial data listener registration failed for '{}'", getComPortName());
+            }
+        }
         if (flow != null && flow != FlowType.None) {
             switch (flow) {
                 case XONXOFF:
@@ -757,7 +771,10 @@ public class CerialPortConnection<J extends CerialPortConnection<J>>
                                 .onWrite(message, getComPortName(), getComPort());
                     }
                     byte[] bytes = message.getBytes(StandardCharsets.UTF_8);
-                    connectionPort.writeBytes(bytes, bytes.length);
+                    int bytesWritten = connectionPort.writeBytes(bytes, bytes.length);
+                    if (rawLoggingEnabled) {
+                        RawSerialPortListener.logWrite(getComPort(), bytes, bytesWritten);
+                    }
                     getLog().info(
                                     "📤 TX - Port {} - Message: {}",
                                     portNumberFormat.format(getComPort()),
