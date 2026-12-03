@@ -41,4 +41,5 @@ module com.guicedee.cerial {
             CerialPortsBindings;
     provides IGuicePreDestroy with
             CerialPreDestroy;
+    uses IGuiceModule;
 }

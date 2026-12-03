@@ -14,6 +14,7 @@ import com.google.common.base.Strings;
 import com.guicedee.cerial.enumerations.*;
 import com.guicedee.cerial.implementations.ComPortEvents;
 import com.guicedee.cerial.implementations.DataSerialPortMessageListener;
+import com.guicedee.cerial.implementations.CerialTracing;
 import com.guicedee.client.Environment;
 import com.guicedee.client.IGuiceContext;
 import com.guicedee.client.services.lifecycle.IGuicePreDestroy;
@@ -253,11 +254,7 @@ public class CerialPortConnection<J extends CerialPortConnection<J>>
 
     private static void initializeMetrics() {
         try {
-            if (IGuiceContext.instance()
-                    .getScanResult()
-                    .getAllClassesImplementing(com.guicedee.client.services.lifecycle.IGuiceModule.class)
-                    .stream()
-                    .anyMatch(c -> c.getSimpleName().equals("TraceModule"))) {
+            if (CerialTracing.isAvailable()) {
                 bytesWrittenCounter = OpenTelemetrySDKConfigurator.getOpenTelemetry()
                         .getMeter("com.guicedee.cerial")
                         .counterBuilder("serial.bytes_written")
@@ -762,11 +759,7 @@ public class CerialPortConnection<J extends CerialPortConnection<J>>
                     message += '\n';
                 }
                 try {
-                    if (IGuiceContext.instance()
-                            .getScanResult()
-                            .getAllClassesImplementing(com.guicedee.client.services.lifecycle.IGuiceModule.class)
-                            .stream()
-                            .anyMatch(c -> c.getSimpleName().equals("TraceModule"))) {
+                    if (CerialTracing.isAvailable()) {
                         IGuiceContext.get(com.guicedee.cerial.implementations.CerialWriteTracer.class)
                                 .onWrite(message, getComPortName(), getComPort());
                     }
