@@ -194,11 +194,7 @@ public class DataSerialPortMessageListener implements SerialPortMessageListener,
 
                         CerialPortConnection.addBytesRead(newData.length, connection.getComPortName());
 
-                        if (IGuiceContext.instance()
-                                .getScanResult()
-                                .getAllClassesImplementing(com.guicedee.client.services.lifecycle.IGuiceModule.class)
-                                .stream()
-                                .anyMatch(c -> c.getSimpleName().equals("TraceModule"))) {
+                        if (CerialTracing.isAvailable()) {
                             IGuiceContext.get(CerialDataTracer.class)
                                     .onDataReceived(newData, connection, getComPortRead());
                         } else {
