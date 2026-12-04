@@ -8,6 +8,7 @@ import com.guicedee.client.services.lifecycle.IGuicePreDestroy;
  */
 module com.guicedee.cerial {
     requires static lombok;
+    requires static com.guicedee.nativeimage;
     requires com.fasterxml.jackson.annotation;
     requires java.logging;
     requires org.apache.logging.log4j;
@@ -37,6 +38,8 @@ module com.guicedee.cerial {
     exports com.guicedee.cerial.enumerations;
     exports com.guicedee.cerial.implementations;
 
+    provides com.guicedee.nativeimage.GuiceNativeConfiguration with
+            com.guicedee.cerial.implementations.CerialNativeConfiguration;
     provides IGuiceModule with
             CerialPortsBindings;
     provides IGuicePreDestroy with
