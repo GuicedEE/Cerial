@@ -395,6 +395,9 @@ public class CerialPortConnection<J extends CerialPortConnection<J>>
     @Trace
     @SpanAttribute("connection_status")
     public synchronized J connect() {
+        if (shuttingDown) {
+            return (J) this;
+        }
         if (getConnectionPort() != null && getConnectionPort().isOpen()) {
             return (J) this;
         }
@@ -797,8 +800,11 @@ public class CerialPortConnection<J extends CerialPortConnection<J>>
     public void onDestroy() {
         // Mark shutdown first so any in-flight callbacks (errors, idle checks, reconnect timers)
         // do not attempt to re-open the port while we are tearing it down.
-        shuttingDown = true;
-        run = false;
+        synchronized (this) {
+            shuttingDown = true;
+            run = false;
+            cancelReconnectTimer();
+        }
         try {
             getLog().info("⚠️ onDestroy invoked for '{}'", getComPortName());
         } catch (Throwable ignore) {
@@ -806,13 +812,6 @@ public class CerialPortConnection<J extends CerialPortConnection<J>>
         }
 
         CerialConnectionRegistry.unregister(this);
-
-        // Cancel any pending reconnect attempt so it cannot fire mid-shutdown.
-        try {
-            cancelReconnectTimer();
-        } catch (Throwable t) {
-            safeLogClose("cancel reconnect timer", t);
-        }
 
         // Stop the idle monitor's periodic Vert.x timer.
         try {

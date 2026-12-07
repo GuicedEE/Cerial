@@ -33,7 +33,7 @@ public class CerialPreDestroy implements IGuicePreDestroy<CerialPreDestroy> {
     }
 
     @Override
-    public Integer sortOrder() {
-        return Integer.MAX_VALUE - 100;
+    public Integer shutdownSortOrder() {
+        return Integer.MAX_VALUE - 1000;
     }
 }

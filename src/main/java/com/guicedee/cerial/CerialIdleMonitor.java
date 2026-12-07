@@ -27,6 +27,7 @@ import lombok.extern.java.Log;
 @Setter
 @Log
 public class CerialIdleMonitor {
+    private static final long NO_TIMER = -1L;
     /** The serial port connection being monitored. */
     @JsonIgnore
     private final CerialPortConnection<?> connection;
@@ -44,7 +45,7 @@ public class CerialIdleMonitor {
     private ComPortStatus previousStatus;
 
     /** The ID of the Vert.x timer used for monitoring. */
-    private long timerId;
+    private long timerId = NO_TIMER;
 
     /**
      * Creates a new idle monitor for the specified connection with default settings.
@@ -89,7 +90,8 @@ public class CerialIdleMonitor {
      * has been idle for longer than the specified time. If it has, the connection's
      * status is updated to {@link ComPortStatus#Silent}.
      */
-    public void begin() {
+    public synchronized void begin() {
+        if (timerId != NO_TIMER) return;
         var vertx = IGuiceContext.get(Vertx.class);
         timerId = vertx.setPeriodic(TimeUnit.SECONDS.toMillis(period), (handler) -> {
             if (!exceptionOperations.contains(connection.getComPortStatus())
@@ -122,8 +124,8 @@ public class CerialIdleMonitor {
      * <p>
      * This method cancels the Vert.x timer used for monitoring.
      */
-    public void end() {
-        if (timerId == 0L) {
+    public synchronized void end() {
+        if (timerId == NO_TIMER) {
             // Monitor was never started (or already stopped) - nothing to cancel.
             return;
         }
@@ -134,7 +136,7 @@ public class CerialIdleMonitor {
             // Never let idle-monitor teardown block shutdown.
             log.fine(() -> "Failed to cancel idle monitor timer: " + t.getMessage());
         } finally {
-            timerId = 0L;
+            timerId = NO_TIMER;
         }
     }
 }

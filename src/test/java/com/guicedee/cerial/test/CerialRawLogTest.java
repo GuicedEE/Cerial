@@ -19,6 +19,7 @@ import com.fazecast.jSerialComm.SerialPortEvent;
 import com.guicedee.cerial.CerialIdleMonitor;
 import com.guicedee.cerial.CerialPortConnection;
 import com.guicedee.cerial.enumerations.BaudRate;
+import com.guicedee.cerial.implementations.DataSerialPortBytesListener;
 import com.guicedee.cerial.implementations.DataSerialPortMessageListener;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -96,6 +97,26 @@ class CerialRawLogTest {
         listener.serialEvent(new SerialPortEvent(port, LISTENING_EVENT_DATA_RECEIVED, new byte[] {'\r', '\n'}));
         assertTrue(Files.readString(rawLog).substring(offset).contains("RX bytes=2 hex=0D 0A"));
         verify(receive).accept("*UOL014#\r\n".getBytes(US_ASCII));
+    }
+
+    @Test
+    void reportsOverflowOnceAcrossChunksAndAgainAfterReset() throws Exception {
+        var connection = new CerialPortConnection<>(45, BaudRate.$9600);
+        var listener = new DataSerialPortBytesListener(new char[] {'\n'}, mock(SerialPort.class), connection);
+        listener.setMaxBufferLength(3);
+        listener.setAllowedChars(java.util.Set.of('A', 'B', 'C', 'D'));
+        var file = Path.of("cerial", "COM45.log");
+        int offset = Files.readString(file).length();
+        listener.processReceivedBytes("ABCD".getBytes(US_ASCII));
+        listener.processReceivedBytes("ABCD".getBytes(US_ASCII));
+        assertEquals("BCD", listener.getBuffer().toString());
+        // An invalid character resets the current frame.
+        listener.processReceivedBytes("!DCBA".getBytes(US_ASCII));
+        var warnings = Files.readString(file).substring(offset).lines()
+                .filter(line -> line.contains("Buffer limit reached")).toList();
+        assertEquals(2, warnings.size());
+        assertTrue(warnings.getFirst().contains("buffer tail hex=[41 42 43], next byte hex=[44]"));
+        assertTrue(warnings.getLast().contains("buffer tail hex=[44 43 42], next byte hex=[41]"));
     }
 
     @Test

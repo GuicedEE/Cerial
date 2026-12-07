@@ -19,6 +19,7 @@ import com.guicedee.client.utils.LogUtils;
 import io.vertx.core.Vertx;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Set;
 import java.util.function.BiConsumer;
@@ -56,6 +57,10 @@ public class DataSerialPortBytesListener implements SerialPortDataListenerWithEx
     private Pattern patternMatch;
 
     private Mode mode = Mode.Delimeter;
+
+    @Getter(lombok.AccessLevel.NONE)
+    @Setter(lombok.AccessLevel.NONE)
+    private boolean overflowReported;
 
     private int maxBufferLength = 1024;
 
@@ -174,14 +179,23 @@ public class DataSerialPortBytesListener implements SerialPortDataListenerWithEx
                         getConnection().getComPort(),
                         (char) b);
                 buffer = new StringBuilder();
+                overflowReported = false;
                 continue;
             }
 
             // Common append logic
             if (buffer.length() >= maxBufferLength) {
-                log.warn(
-                        "⚠️ Buffer limit reached on serial port - Port [{}] - Rolling data",
-                        getConnection().getComPort());
+                if (!overflowReported) {
+                    byte[] tail = new byte[Math.min(32, buffer.length())];
+                    for (int i = 0; i < tail.length; i++) {
+                        tail[i] = (byte) buffer.charAt(buffer.length() - tail.length + i);
+                    }
+                    log.warn("Buffer limit reached on serial port - Port [{}] - Rolling data, limit={}, mode={}, "
+                                    + "buffer tail hex=[{}], next byte hex=[{}]",
+                            connection.getComPort(), maxBufferLength, mode,
+                            HexFormat.ofDelimiter(" ").withUpperCase().formatHex(tail), HexFormat.of().withUpperCase().toHexDigits(b));
+                    overflowReported = true;
+                }
                 buffer.deleteCharAt(0);
             }
             buffer.append((char) b);
@@ -206,6 +220,7 @@ public class DataSerialPortBytesListener implements SerialPortDataListenerWithEx
                         log.error("❌ Error processing received message: {}", e.getMessage(), e);
                     }
                     buffer = new StringBuilder(buffer.substring(matcher.end()));
+                    overflowReported = false;
                 }
             }
 
@@ -233,6 +248,7 @@ public class DataSerialPortBytesListener implements SerialPortDataListenerWithEx
                         log.error(e.getMessage(), e);
                     }
                     buffer = new StringBuilder();
+                    overflowReported = false;
                 }
             }
 
@@ -249,6 +265,7 @@ public class DataSerialPortBytesListener implements SerialPortDataListenerWithEx
                         log.error(e.getMessage(), e);
                     }
                     buffer = new StringBuilder();
+                    overflowReported = false;
                 }
             }
         }
