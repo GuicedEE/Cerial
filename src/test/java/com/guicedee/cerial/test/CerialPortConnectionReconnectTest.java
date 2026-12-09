@@ -12,8 +12,10 @@ import com.guicedee.cerial.enumerations.BaudRate;
 import com.guicedee.cerial.enumerations.ComPortStatus;
 import com.guicedee.cerial.implementations.DataSerialPortBytesListener;
 import com.guicedee.cerial.implementations.DataSerialPortMessageListener;
+import com.guicedee.client.IGuiceContext;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -26,6 +28,12 @@ class CerialPortConnectionReconnectTest {
 
     @Mock
     SerialPort mockPort;
+
+    @BeforeAll
+    static void registerScanSource() {
+        // The reconnect timers need the injector; scan mode requires a registered application module.
+        IGuiceContext.registerModule(CerialPortConnectionReconnectTest.class);
+    }
 
     @AfterEach
     void cleanupLogs() {
