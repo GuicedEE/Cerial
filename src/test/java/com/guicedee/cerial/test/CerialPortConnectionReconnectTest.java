@@ -1,79 +1,86 @@
 package com.guicedee.cerial.test;
 
 import static com.fazecast.jSerialComm.SerialPort.LISTENING_EVENT_PORT_DISCONNECTED;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import com.fazecast.jSerialComm.SerialPort;
 import com.fazecast.jSerialComm.SerialPortEvent;
+import com.guicedee.cerial.CerialIdleMonitor;
 import com.guicedee.cerial.CerialPortConnection;
 import com.guicedee.cerial.SerialPortException;
 import com.guicedee.cerial.enumerations.BaudRate;
 import com.guicedee.cerial.enumerations.ComPortStatus;
 import com.guicedee.cerial.implementations.DataSerialPortBytesListener;
 import com.guicedee.cerial.implementations.DataSerialPortMessageListener;
+import com.guicedee.cerial.test.support.TestableCerialPortConnection;
 import com.guicedee.client.IGuiceContext;
-import java.util.concurrent.TimeUnit;
+import io.vertx.core.Handler;
+import io.vertx.core.Vertx;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
+import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-@ExtendWith(MockitoExtension.class)
+@ExtendWith({MockitoExtension.class, StubSerialPortLookup.class})
 class CerialPortConnectionReconnectTest {
 
     @Mock
     SerialPort mockPort;
+    @Mock
+    Vertx vertx;
+    private MockedStatic<IGuiceContext> guice;
 
-    @BeforeAll
-    static void registerScanSource() {
-        // The reconnect timers need the injector; scan mode requires a registered application module.
-        IGuiceContext.registerModule(CerialPortConnectionReconnectTest.class);
+    @BeforeEach
+    void stubTimerService() {
+        guice = mockStatic(IGuiceContext.class);
+        guice.when(() -> IGuiceContext.get(Vertx.class)).thenReturn(vertx);
     }
 
     @AfterEach
-    void cleanupLogs() {
-        // no-op; placeholder if any file log cleanup is required later
+    void restoreTimerService() {
+        guice.close();
     }
 
     @Test
-    @DisplayName("onConnectError: disconnects and schedules a reconnect attempt (no frenzy)")
-    @Timeout(value = 5, unit = TimeUnit.SECONDS)
-    void testOnErrorDisconnectsAndSchedulesReconnect() throws Exception {
-        // Given a connection with a mocked underlying port
-        com.guicedee.cerial.test.support.TestableCerialPortConnection connection =
-                new com.guicedee.cerial.test.support.TestableCerialPortConnection(99, BaudRate.$9600, 1);
-        when(mockPort.isOpen()).thenReturn(false);
-        when(mockPort.openPort()).thenReturn(true);
+    void duplicateReconnectRequestsShareOneTimerAndOpenThePortOnce() {
+        var open = new AtomicBoolean();
+        when(mockPort.isOpen()).thenAnswer(call -> open.get());
+        when(mockPort.openPort()).thenAnswer(call -> {
+            open.set(true);
+            return true;
+        });
+        when(vertx.setTimer(eq(1_000L), any())).thenReturn(42L);
+        var connection = connection(99);
 
-        // Inject mocked port
-        connection.setConnectionPort(mockPort);
+        connection.triggerScheduleReconnect("initial request");
+        connection.triggerScheduleReconnect("duplicate request");
+        verify(mockPort, never()).openPort();
+        var retry = ArgumentCaptor.<Handler<Long>>captor();
+        verify(vertx).setTimer(eq(1_000L), retry.capture());
+        retry.getValue().handle(42L);
 
-        // When: A reconnect is scheduled
-        connection.triggerScheduleReconnect("unit-test");
-
-        // And: Exactly one reconnect attempt is made within ~1s (avoid frenzy on multiple schedules)
-        // Fire a second schedule immediately; reconnect scheduler should still keep only one timer
-        connection.triggerScheduleReconnect("unit-test-duplicate");
-
-        // Expect the first reconnect attempt to call openPort once within 2 seconds
-        verify(mockPort, timeout(2000).times(1)).openPort();
-
-        // Ensure it did not call openPort more than once in that first window
-        verify(mockPort, atMost(1)).openPort();
+        verify(mockPort).openPort();
+        verifyNoMoreInteractions(vertx);
+        assertTrue(open.get());
+        assertEquals(ComPortStatus.Silent, connection.getComPortStatus());
     }
 
     @Test
     @DisplayName("A failed open uses the scheduled retry instead of reopening for every sender attempt")
     void failedOpenDoesNotCauseAnImmediateOpenBurst() {
-        var connection = new com.guicedee.cerial.test.support.TestableCerialPortConnection(97, BaudRate.$9600, 1);
+        var connection = connection(97);
         when(mockPort.isOpen()).thenReturn(false);
         when(mockPort.openPort()).thenReturn(false);
-        connection.setConnectionPort(mockPort);
+        when(vertx.setTimer(anyLong(), any())).thenReturn(42L, 43L);
 
         try {
             connection.connect();
@@ -82,6 +89,13 @@ class CerialPortConnectionReconnectTest {
             }
 
             verify(mockPort, times(1)).openPort();
+            var retry = ArgumentCaptor.<Handler<Long>>captor();
+            verify(vertx).setTimer(eq(1_000L), retry.capture());
+            retry.getValue().handle(42L);
+
+            verify(mockPort, times(2)).openPort();
+            verify(vertx).setTimer(eq(2_000L), any());
+            assertEquals(ComPortStatus.Missing, connection.getComPortStatus());
         } finally {
             connection.disconnect();
         }
@@ -89,16 +103,18 @@ class CerialPortConnectionReconnectTest {
 
     @Test
     @DisplayName("Stopping a closed port cancels its pending reconnect")
-    @Timeout(value = 5, unit = TimeUnit.SECONDS)
-    void disconnectCancelsPendingReconnect() throws Exception {
-        var connection = new com.guicedee.cerial.test.support.TestableCerialPortConnection(96, BaudRate.$9600, 1);
+    void disconnectCancelsPendingReconnect() {
+        var connection = connection(96);
         when(mockPort.isOpen()).thenReturn(false);
-        connection.setConnectionPort(mockPort);
+        when(vertx.setTimer(eq(1_000L), any())).thenReturn(42L);
 
         connection.triggerScheduleReconnect("unit-test");
+        var retry = ArgumentCaptor.<Handler<Long>>captor();
+        verify(vertx).setTimer(eq(1_000L), retry.capture());
         connection.disconnect();
-        Thread.sleep(1200);
 
+        verify(vertx).cancelTimer(42L);
+        retry.getValue().handle(42L);
         verify(mockPort, never()).openPort();
     }
 
@@ -120,6 +136,12 @@ class CerialPortConnectionReconnectTest {
         bytesListener.serialEvent(event);
 
         // Then
-        verify(connection, atLeastOnce()).onConnectError(any(SerialPortException.class), eq(ComPortStatus.Offline));
+        verify(connection, times(2)).onConnectError(any(SerialPortException.class), eq(ComPortStatus.Offline));
+    }
+
+    private TestableCerialPortConnection connection(int port) {
+        return new TestableCerialPortConnection(port, BaudRate.$9600, 1)
+                .setConnectionPort(mockPort)
+                .setMonitor(mock(CerialIdleMonitor.class));
     }
 }

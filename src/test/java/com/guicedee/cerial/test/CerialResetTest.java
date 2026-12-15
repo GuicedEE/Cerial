@@ -31,6 +31,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 /**
  * Same-process destroy and re-initialise coverage for the Cerial serial adapter.
@@ -41,6 +42,7 @@ import org.junit.jupiter.api.Test;
  * hooks and port closing) runs for real. Real pseudo-terminal exchanges are covered by the packaged
  * fixture under {@code tools/lifecycle-reset/cerial}; physical hardware remains a fixture gap.
  */
+@ExtendWith(StubSerialPortLookup.class)
 class CerialResetTest {
     private static final byte[] FRAME = "PING\n".getBytes(java.nio.charset.StandardCharsets.UTF_8);
 

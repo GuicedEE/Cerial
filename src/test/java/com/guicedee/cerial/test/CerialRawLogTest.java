@@ -1,29 +1,39 @@
 package com.guicedee.cerial.test;
 
 import static com.fazecast.jSerialComm.SerialPort.LISTENING_EVENT_DATA_RECEIVED;
+import static com.fazecast.jSerialComm.SerialPort.LISTENING_EVENT_PORT_DISCONNECTED;
 import static java.nio.charset.StandardCharsets.US_ASCII;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.fazecast.jSerialComm.SerialPort;
 import com.fazecast.jSerialComm.SerialPortDataListener;
+import com.fazecast.jSerialComm.SerialPortDataListenerWithExceptions;
 import com.fazecast.jSerialComm.SerialPortEvent;
+import com.fazecast.jSerialComm.SerialPortMessageListenerWithExceptions;
+import com.fazecast.jSerialComm.SerialPortPacketListener;
 import com.guicedee.cerial.CerialIdleMonitor;
 import com.guicedee.cerial.CerialPortConnection;
 import com.guicedee.cerial.enumerations.BaudRate;
+import com.guicedee.cerial.implementations.CerialTracing;
 import com.guicedee.cerial.implementations.DataSerialPortBytesListener;
 import com.guicedee.cerial.implementations.DataSerialPortMessageListener;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
@@ -31,6 +41,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 
 class CerialRawLogTest {
@@ -52,6 +63,7 @@ class CerialRawLogTest {
     }
 
     @Test
+    @ExtendWith(StubSerialPortLookup.class)
     void disablingRawLoggingRegistersTheOriginalListener() {
         System.setProperty(RAW_LOGGING, "false");
         var connection = new CerialPortConnection<>(29, BaudRate.$9600);
@@ -67,6 +79,7 @@ class CerialRawLogTest {
     }
 
     @Test
+    @ExtendWith(StubSerialPortLookup.class)
     void logsUnterminatedBytesBeforeDeliveringTheCompletedMessage() throws Exception {
         var connection = new CerialPortConnection<>(29, BaudRate.$9600);
         var port = mock(SerialPort.class);
@@ -100,6 +113,7 @@ class CerialRawLogTest {
     }
 
     @Test
+    @ExtendWith(StubSerialPortLookup.class)
     void reportsOverflowOnceAcrossChunksAndAgainAfterReset() throws Exception {
         var connection = new CerialPortConnection<>(45, BaudRate.$9600);
         var listener = new DataSerialPortBytesListener(new char[] {'\n'}, mock(SerialPort.class), connection);
@@ -117,6 +131,79 @@ class CerialRawLogTest {
         assertEquals(2, warnings.size());
         assertTrue(warnings.getFirst().contains("buffer tail hex=[41 42 43], next byte hex=[44]"));
         assertTrue(warnings.getLast().contains("buffer tail hex=[44 43 42], next byte hex=[41]"));
+    }
+
+    @Test
+    void rawPacketListenerEmitsCompletePacketsAndForwardsDisconnects() {
+        var port = mock(SerialPort.class);
+        var delegate = mock(SerialPortPacketListener.class);
+        when(delegate.getPacketSize()).thenReturn(3);
+        var listener = registerRawListener(46, port, delegate);
+        listener.serialEvent(new SerialPortEvent(port, LISTENING_EVENT_DATA_RECEIVED, "AB".getBytes(US_ASCII)));
+        verify(delegate, never()).serialEvent(any());
+
+        listener.serialEvent(new SerialPortEvent(port, LISTENING_EVENT_DATA_RECEIVED, "CDEFZ".getBytes(US_ASCII)));
+        listener.serialEvent(new SerialPortEvent(port, LISTENING_EVENT_DATA_RECEIVED, "12".getBytes(US_ASCII)));
+
+        var packets = ArgumentCaptor.forClass(SerialPortEvent.class);
+        verify(delegate, times(3)).serialEvent(packets.capture());
+        assertEquals(List.of("ABC", "DEF", "Z12"), packets.getAllValues().stream()
+                .map(event -> new String(event.getReceivedData(), US_ASCII)).toList());
+        var disconnect = new SerialPortEvent(port, LISTENING_EVENT_PORT_DISCONNECTED, new byte[0]);
+        listener.serialEvent(disconnect);
+        verify(delegate).serialEvent(disconnect);
+    }
+
+    @Test
+    void rawStartDelimiterSpansChunksAndForwardsListenerExceptions() {
+        var port = mock(SerialPort.class);
+        var delegate = mock(SerialPortMessageListenerWithExceptions.class);
+        when(delegate.getMessageDelimiter()).thenReturn("<<".getBytes(US_ASCII));
+        var listener = registerRawListener(47, port, delegate);
+        listener.serialEvent(new SerialPortEvent(port, LISTENING_EVENT_DATA_RECEIVED, "discard<".getBytes(US_ASCII)));
+        listener.serialEvent(new SerialPortEvent(port, LISTENING_EVENT_DATA_RECEIVED, "<ONE<".getBytes(US_ASCII)));
+        verify(delegate, never()).serialEvent(any());
+
+        listener.serialEvent(new SerialPortEvent(port, LISTENING_EVENT_DATA_RECEIVED, "<TWO<<".getBytes(US_ASCII)));
+
+        var messages = ArgumentCaptor.forClass(SerialPortEvent.class);
+        verify(delegate, times(2)).serialEvent(messages.capture());
+        assertEquals(List.of("<<ONE", "<<TWO"), messages.getAllValues().stream()
+                .map(event -> new String(event.getReceivedData(), US_ASCII)).toList());
+        var failure = new IllegalStateException("listener failed");
+        listener.catchException(failure);
+        verify(delegate).catchException(failure);
+    }
+
+    @Test
+    void rawListenerKeepsUnframedEventsAndLogsPartialWrites() throws Exception {
+        var port = mock(SerialPort.class);
+        var delegate = mock(SerialPortDataListenerWithExceptions.class);
+        when(delegate.getListeningEvents()).thenReturn(LISTENING_EVENT_DATA_RECEIVED);
+        when(port.isOpen()).thenReturn(true);
+        byte[] command = "PING\n".getBytes(US_ASCII);
+        when(port.writeBytes(command, command.length)).thenReturn(2);
+        var connection = new CerialPortConnection<>().setComPort(53).setConnectionPort(port);
+        var listener = registerRawListener(connection, port, delegate);
+        assertEquals(LISTENING_EVENT_DATA_RECEIVED, listener.getListeningEvents());
+        var event = new SerialPortEvent(port, LISTENING_EVENT_DATA_RECEIVED, command);
+        var failure = new IllegalStateException("read failed");
+        var rawLog = Path.of("cerial", "com_53_raw.log");
+        int offset = Files.readString(rawLog).length();
+
+        listener.serialEvent(event);
+        listener.catchException(failure);
+        try (var tracing = mockStatic(CerialTracing.class)) {
+            tracing.when(CerialTracing::isAvailable).thenReturn(false);
+            connection.write("PING");
+        }
+
+        verify(delegate).serialEvent(event);
+        verify(delegate).catchException(failure);
+        verify(port).writeBytes(command, command.length);
+        String logEntries = Files.readString(rawLog).substring(offset);
+        assertTrue(logEntries.contains("RX bytes=5 hex=50 49 4E 47 0A"));
+        assertTrue(logEntries.contains("TX requested=5 written=2 hex=50 49 4E 47 0A"));
     }
 
     @Test
@@ -174,5 +261,22 @@ class CerialRawLogTest {
             Thread.sleep(10);
         } while (System.nanoTime() < deadline);
         return received;
+    }
+
+    private static SerialPortDataListenerWithExceptions registerRawListener(
+            int portNumber, SerialPort port, SerialPortDataListener delegate) {
+        return registerRawListener(new CerialPortConnection<>().setComPort(portNumber).setConnectionPort(port), port, delegate);
+    }
+
+    private static SerialPortDataListenerWithExceptions registerRawListener(
+            CerialPortConnection<?> connection, SerialPort port, SerialPortDataListener delegate) {
+        connection.setMonitor(mock(CerialIdleMonitor.class));
+        connection.setSerialPortMessageListener(delegate);
+        when(port.addDataListener(any())).thenReturn(true);
+        connection.afterConnect();
+
+        var registration = ArgumentCaptor.forClass(SerialPortDataListener.class);
+        verify(port).addDataListener(registration.capture());
+        return assertInstanceOf(SerialPortDataListenerWithExceptions.class, registration.getValue());
     }
 }

@@ -6,8 +6,10 @@ import com.guicedee.cerial.CerialPortConnection;
 import com.guicedee.cerial.enumerations.*;
 import com.guicedee.modules.services.jsonrepresentation.IJsonRepresentation;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import tools.jackson.core.JacksonException;
 
+@ExtendWith(StubSerialPortLookup.class)
 public class TestComPortConnectionSerialization {
     @Test
     public void testSerialization() throws JacksonException {
@@ -19,15 +21,9 @@ public class TestComPortConnectionSerialization {
         cpc.setComPortStatus(ComPortStatus.Offline);
         cpc.setComPortType(ComPortType.Device);
 
-        cpc.connect();
-        // cpc.configureForRTS();
-        // cpc.configureNotifications();
-
         String json = cpc.toJson();
-        System.out.println(json);
-        CerialPortConnection cpcMatch =
+        CerialPortConnection<?> cpcMatch =
                 IJsonRepresentation.getObjectMapper().readValue(json, CerialPortConnection.class);
-        String json1 = cpcMatch.toJson();
-        assertEquals(json, json1);
+        assertEquals(json, cpcMatch.toJson());
     }
 }

@@ -16,4 +16,14 @@ public class TestableCerialPortConnection extends CerialPortConnection<TestableC
         // expose protected scheduleReconnect for tests
         this.scheduleReconnect(reason);
     }
+
+    @Override
+    public TestableCerialPortConnection beforeConnect() {
+        return this;
+    }
+
+    @Override
+    protected TestableCerialPortConnection registerShutdownHook() {
+        return this;
+    }
 }

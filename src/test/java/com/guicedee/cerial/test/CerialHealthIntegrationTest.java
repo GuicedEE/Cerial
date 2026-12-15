@@ -12,7 +12,9 @@ import org.eclipse.microprofile.health.HealthCheckResponse;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
+@ExtendWith(StubSerialPortLookup.class)
 public class CerialHealthIntegrationTest {
 
     private List<CerialPortConnection<?>> testConnections = new ArrayList<>();
