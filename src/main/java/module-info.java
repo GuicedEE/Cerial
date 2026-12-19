@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 import com.guicedee.cerial.implementations.CerialPortsBindings;
 import com.guicedee.cerial.implementations.CerialPreDestroy;
 import com.guicedee.client.services.lifecycle.IGuiceModule;

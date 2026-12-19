@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.guicedee.cerial;
 
 import static com.fasterxml.jackson.annotation.JsonAutoDetect.Visibility.ANY;

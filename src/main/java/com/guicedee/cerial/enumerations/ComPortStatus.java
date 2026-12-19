@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.guicedee.cerial.enumerations;
 
 import java.util.EnumSet;

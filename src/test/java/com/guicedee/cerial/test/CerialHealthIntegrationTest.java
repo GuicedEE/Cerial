@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.guicedee.cerial.test;
 
 import static org.junit.jupiter.api.Assertions.*;

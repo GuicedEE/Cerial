@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 module guiced.cerial.test {
     requires com.guicedee.cerial;
     requires com.guicedee.guicedinjection;
